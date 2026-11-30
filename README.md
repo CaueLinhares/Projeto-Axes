@@ -8,7 +8,7 @@
 
 **Situação:** a Parte 1 — Axes v0.1 foi validada localmente, com 6 testes automatizados aprovados, e publicada no GitHub.
 
-A Parte 2 — OKR Core está em desenvolvimento, com os primeiros cadastros em SQLite. Histórico mensal, alertas, dashboards, permissões e agente de IA serão implementados nas próximas versões.
+A Parte 2 — OKR Core inclui cadastros e histórico mensal de check-ins em SQLite. Alertas, dashboards, permissões e agente de IA ficam para próximas versões.
 
 
 ## Requisitos
@@ -72,10 +72,14 @@ No menu, siga **esta ordem**:
 4. Cadastrar um **objetivo**, informando IDs de área e ciclo.
 5. Cadastrar um **KR**, informando o ID do objetivo, linha de base, meta, unidade e direção (`aumentar`/`diminuir`).
 6. Consultar os registros pela opção **6**.
+7. Registrar um check-in pela opção **7**, informando KR, ano, mês, valor realizado e observação opcional.
+8. Consultar o histórico cronológico de um KR pela opção **8**.
 
 Exemplo fictício de KR: *Reduzir o tempo médio de contratação de 45 para 30 dias*. Valores: **45** (início), **30** (meta), **dias** (unidade), **diminuir** (direção).
 
 Esse programa cria automaticamente `dados/axes_okr.db`, que **não será enviado ao Git** porque o `.gitignore` ignora bancos locais. Há validações básicas e relacionamento entre tabelas, mas não há ainda interface web ou gestão completa de OKRs.
+
+O check-in deve pertencer ao trimestre e ano do ciclo do KR e conter valor numérico finito. Cada KR aceita somente um registro por mês; duplicatas são rejeitadas. A tabela é criada ao abrir o banco existente, sem substituir os cadastros. A data de registro é gravada em UTC. O progresso de cada valor é `(realizado - inicial) / (meta - inicial) × 100`, tanto para aumento quanto redução: 0% representa a linha de base, 100% a meta, valores negativos indicam regressão e valores acima de 100% indicam superação.
 
 ## Testes automatizados
 
@@ -83,7 +87,7 @@ Esse programa cria automaticamente `dados/axes_okr.db`, que **não será enviado
 python -m unittest discover -s tests -v
 ```
 
-Resultado esperado nesta entrega: **6 testes** passando com `OK`. Os testes cobrem cálculo, duplicidade, atualização, remoção, persistência CSV, cadastro de entidades OKR e algumas entradas inválidas. Isso é uma base de testes, **não** um selo de segurança ou qualidade de produção.
+Os testes cobrem as funcionalidades originais e os check-ins, incluindo persistência, períodos, duplicidade e progresso. Isso é uma base de testes, **não** um selo de segurança ou qualidade de produção.
 
 ## Git e GitHub
 
@@ -113,8 +117,8 @@ git push -u origin main
 - Usar **somente dados fictícios**, especialmente nas demonstrações públicas.
 - Não colocar dados corporativos, senhas, chaves, arquivos `.env` ou bancos locais no repositório.
 - O uso atual é individual e local. **Não** há login, permissão por área, auditoria, criptografia de banco nem isolamento entre empresas. **Não é adequado à produção empresarial**.
-- A evolução sugerida inclui histórico de check-ins, comparação temporal, alertas, dashboard e agente de IA com acesso controlado.
+- A evolução sugerida inclui comparação temporal, alertas, dashboard e agente de IA com acesso controlado.
 
 ## Próxima evolução
 
-Após validar a Parte 1 e o protótipo da Parte 2, construiremos o histórico mensal de check-ins. Esse histórico será indispensável para medir a evolução dos KRs sem apagar períodos anteriores.
+O histórico mensal prepara a evolução para comparações temporais e alertas.

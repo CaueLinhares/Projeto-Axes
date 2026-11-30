@@ -26,7 +26,7 @@ def executar():
     print("Utilize apenas dados fictícios nesta versão de estudos.")
 
     while True:
-        print("\n1. Área  2. Colaborador  3. Ciclo  4. Objetivo  5. KR  6. Consultar  0. Sair")
+        print("\n1. Área  2. Colaborador  3. Ciclo  4. Objetivo  5. KR  6. Consultar  7. Check-in  8. Histórico  0. Sair")
         opcao = input("Escolha: ").strip()
         try:
             if opcao == "1":
@@ -57,6 +57,24 @@ def executar():
                 print("Tabelas: areas, colaboradores, ciclos, objetivos, krs")
                 mostrar_registros(sistema, input("Tabela: ").strip().lower())
                 continue
+            elif opcao == "7":
+                mostrar_registros(sistema, "krs")
+                numero = sistema.registrar_checkin(
+                    inteiro("ID do KR: "), inteiro("Ano: "), inteiro("Mês: "),
+                    input("Valor realizado: ").replace(",", "."),
+                    input("Observação (opcional): "),
+                )
+            elif opcao == "8":
+                mostrar_registros(sistema, "krs")
+                historico = sistema.historico_checkins(inteiro("ID do KR: "))
+                if not historico:
+                    print("Nenhum check-in cadastrado.")
+                for registro in historico:
+                    print(f"{registro['ano']}-{registro['mes']:02d}: "
+                          f"{registro['valor_realizado']} | progresso: {registro['progresso']:.2f}% | "
+                          f"observação: {registro['observacao'] or '-'} | "
+                          f"registrado em: {registro['data_registro']} (UTC)")
+                continue
             elif opcao == "0":
                 print("Até a próxima!")
                 break
@@ -64,7 +82,12 @@ def executar():
                 print("Opção inválida.")
                 continue
             print(f"Cadastro realizado! ID criado: {numero}")
-        except (ValueError, sqlite3.IntegrityError) as erro:
+        except sqlite3.IntegrityError as erro:
+            if opcao == "7" and getattr(erro, "sqlite_errorname", "") == "SQLITE_CONSTRAINT_UNIQUE":
+                print("ERRO: Já existe um check-in para este KR neste mês.")
+            else:
+                print(f"ERRO: {erro}")
+        except ValueError as erro:
             print(f"ERRO: {erro}")
 
 
