@@ -3,6 +3,7 @@
 import sqlite3
 from pathlib import Path
 from okr_core import OKRCore
+from okr_analytics import OKRAnalytics
 
 BASE = Path(__file__).resolve().parent
 ARQUIVO = BASE / "dados" / "axes_okr.db"
@@ -57,7 +58,7 @@ def executar():
 
     while True:
         print("\nCadastros: 1. Área  2. Colaborador  3. Ciclo  4. Objetivo  5. KR")
-        print("Consultas: 6. Registros  7. Check-in  8. Histórico  11. Progresso")
+        print("Consultas: 6. Registros  7. Check-in  8. Histórico  11. Progresso  12. Analytics")
         print("Gestão: 9. Editar  10. Excluir  0. Sair")
         opcao = input("Escolha: ").strip()
         try:
@@ -136,6 +137,15 @@ def executar():
                       f"{resultado['status']} | KRs com check-in: "
                       f"{resultado['krs_com_checkin']}/{resultado['krs_total']} | "
                       f"KRs sem check-in: {resultado['krs_sem_checkin']}")
+                continue
+            elif opcao == "12":
+                referencia = input("Data de referência (AAAA-MM-DD; vazio para hoje): ").strip()
+                analise = OKRAnalytics(sistema).analisar(referencia or None)
+                print("Resumo executivo:", analise["resumo"])
+                for titulo, chave in (("Por área", "areas"), ("Por ciclo", "ciclos"), ("KRs", "krs")):
+                    print(titulo + ":")
+                    for item in analise[chave]:
+                        print(item)
                 continue
             elif opcao == "0":
                 print("Até a próxima!")

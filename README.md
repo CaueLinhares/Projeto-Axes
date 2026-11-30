@@ -8,7 +8,7 @@
 
 **Situação:** a Parte 1 — Axes v0.1 foi validada localmente, com 6 testes automatizados aprovados, e publicada no GitHub.
 
-A Parte 2 — OKR Core inclui cadastros, gestão de responsáveis, edição, exclusão protegida e histórico mensal de check-ins em SQLite. Alertas, dashboards, permissões e agente de IA ficam para próximas versões.
+A Parte 2 — OKR Core inclui cadastros, gestão de responsáveis, edição, exclusão protegida e histórico mensal de check-ins em SQLite. A Sprint 03 acrescenta análises e alertas determinísticos; dashboards, permissões e agente de IA ficam para próximas versões.
 
 
 ## Requisitos
@@ -125,4 +125,14 @@ git push -u origin main
 
 ## Próxima evolução
 
-O histórico mensal prepara a evolução para comparações temporais e alertas.
+A próxima evolução pode explorar visualizações e permissões.
+
+## Sprint 03 — Analytics e alertas
+
+A opção **12** do menu consulta o resumo executivo, comparações por área e por ciclo e a análise de cada KR. Informe uma data de referência em `AAAA-MM-DD` ou deixe vazia para usar a data local atual. Também é possível usar `OKRAnalytics(core).analisar(data)`, com `date`, texto ISO ou `None`. A análise lê o banco existente sem alterar o esquema ou os dados.
+
+A análise histórica é mensal, não diária: usa somente check-ins de competências anteriores ao mês da data de referência, mesmo que já exista check-in do mês em andamento. Expectativa, tendências, comparações, consolidações e alertas seguem o mesmo corte. Utiliza os cadastros atuais e não reconstrói o estado exato do banco no passado; a data de registro do check-in não é usada como data de realização.
+
+A expectativa é **linear**: 0%, 1/3, 2/3 ou 100% conforme os meses completos do trimestre. Um mês só é encerrado no primeiro dia do mês seguinte. Atrasos são os meses encerrados do ciclo sem check-in, inclusive lacunas anteriores; o mês atual e ciclos futuros não geram atraso. O progresso atual abaixo da expectativa gera alerta apenas quando existe check-in. Os dois últimos check-ins disponíveis determinam evolução positiva, regressão ou estagnação; com menos de dois não há tendência. Ausência não é zero: médias excluem KRs sem check-in e são ausentes quando não há dados. As metas atingidas incluem progresso igual ou superior a 100%, sem limitar valores.
+
+Alertas são regras explicáveis, sem IA: regressão tem gravidade alta; estagnação e progresso abaixo do esperado, média; check-ins atrasados têm gravidade média para um mês e alta para dois ou três. Cada alerta contém seu motivo. Um KR pode ter vários alertas. Os resumos de áreas abrangem todos os ciclos e os de ciclos abrangem todas as áreas, incluindo grupos sem KRs. Os totais incluem KRs de ciclos futuros, que não têm progresso até o respectivo período; a contagem com e sem check-in explicita a cobertura.
