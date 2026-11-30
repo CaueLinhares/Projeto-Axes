@@ -108,6 +108,8 @@ class OKRCore:
     def cadastrar_objetivo(self, titulo, area_id, ciclo_id, responsavel_id=None):
         titulo = self.texto_valido(titulo)
         with self.conectar() as banco:
+            banco.execute("BEGIN IMMEDIATE")
+            self._validar_responsavel(banco, responsavel_id, area_id)
             cursor = banco.execute(
                 "INSERT INTO objetivos (titulo, area_id, ciclo_id, responsavel_id) VALUES (?, ?, ?, ?)",
                 (titulo, area_id, ciclo_id, responsavel_id),
@@ -129,6 +131,11 @@ class OKRCore:
         if direcao == "diminuir" and meta > inicial:
             raise ValueError("Meta deve ser menor que o início para o tipo diminuir.")
         with self.conectar() as banco:
+            banco.execute("BEGIN IMMEDIATE")
+            area = banco.execute("SELECT area_id FROM objetivos WHERE id=?", (objetivo_id,)).fetchone()
+            if area is None:
+                raise ValueError("Objetivo não encontrado.")
+            self._validar_responsavel(banco, responsavel_id, area[0])
             cursor = banco.execute(
                 """INSERT INTO krs
                 (descricao, objetivo_id, valor_inicial, meta, unidade, direcao, responsavel_id)
@@ -152,6 +159,7 @@ class OKRCore:
                 raise ValueError("A observação deve ser um texto.")
             observacao = observacao.strip() or None
         with self.conectar() as banco:
+            banco.execute("BEGIN IMMEDIATE")
             ciclo = banco.execute(
                 """SELECT c.ano, c.trimestre FROM krs k
                    JOIN objetivos o ON o.id = k.objetivo_id
@@ -204,3 +212,108 @@ class OKRCore:
         with self.conectar() as banco:
             banco.row_factory = sqlite3.Row
             return [dict(linha) for linha in banco.execute(f"SELECT * FROM {tabela} ORDER BY id")]
+
+    def editar_area(self, id, nome):
+        self._atualizar("areas", id, {"nome": self.texto_valido(nome).upper()})
+
+    def editar_colaborador(self, id, nome, area_id):
+        with self.conectar() as banco:
+            banco.execute("BEGIN IMMEDIATE")
+            atual = banco.execute("SELECT area_id FROM colaboradores WHERE id=?", (id,)).fetchone()
+            if atual is None:
+                raise ValueError("Colaborador não encontrado.")
+            if atual[0] != area_id and banco.execute("""SELECT 1 FROM objetivos WHERE responsavel_id=?
+                    UNION ALL SELECT 1 FROM krs WHERE responsavel_id=? LIMIT 1""", (id, id)).fetchone():
+                raise ValueError("Remova as responsabilidades antes de alterar a área do colaborador.")
+            banco.execute("UPDATE colaboradores SET nome=?, area_id=? WHERE id=?",
+                          (self.texto_valido(nome), area_id, id))
+
+    @staticmethod
+    def _validar_responsavel(banco, responsavel_id, area_id):
+        if responsavel_id is None:
+            return
+        pessoa = banco.execute("SELECT area_id FROM colaboradores WHERE id=?", (responsavel_id,)).fetchone()
+        if pessoa is None or pessoa[0] != area_id:
+            raise ValueError("Responsável deve ser um colaborador existente da área do objetivo.")
+
+    def editar_objetivo(self, id, titulo, area_id, ciclo_id, responsavel_id=None):
+        with self.conectar() as banco:
+            banco.execute("BEGIN IMMEDIATE")
+            atual = banco.execute("SELECT ciclo_id, area_id FROM objetivos WHERE id=?", (id,)).fetchone()
+            if atual is None:
+                raise ValueError("Objetivo não encontrado.")
+            if (atual[0] != ciclo_id or atual[1] != area_id) and banco.execute(
+                "SELECT 1 FROM checkins c JOIN krs k ON k.id=c.kr_id WHERE k.objetivo_id=? LIMIT 1", (id,)
+            ).fetchone():
+                raise ValueError("Não é possível alterar a área ou o ciclo de objetivo com check-ins.")
+            self._validar_responsavel(banco, responsavel_id, area_id)
+            if atual[1] != area_id and banco.execute("""SELECT 1 FROM krs k JOIN colaboradores c
+                    ON c.id=k.responsavel_id WHERE k.objetivo_id=? AND c.area_id<>? LIMIT 1""",
+                    (id, area_id)).fetchone():
+                raise ValueError("Os responsáveis dos KRs devem pertencer à nova área.")
+            banco.execute("UPDATE objetivos SET titulo=?, area_id=?, ciclo_id=?, responsavel_id=? WHERE id=?",
+                          (self.texto_valido(titulo), area_id, ciclo_id, responsavel_id, id))
+
+    def editar_kr(self, id, descricao, objetivo_id, inicial, meta, unidade, direcao, responsavel_id=None):
+        descricao, unidade = self.texto_valido(descricao), self.texto_valido(unidade)
+        inicial, meta = float(inicial), float(meta)
+        if (not math.isfinite(inicial) or not math.isfinite(meta) or direcao not in ("aumentar", "diminuir")
+                or (direcao == "aumentar" and meta <= inicial)
+                or (direcao == "diminuir" and meta >= inicial)):
+            raise ValueError("Linha de base, meta ou direção inválida.")
+        with self.conectar() as banco:
+            banco.execute("BEGIN IMMEDIATE")
+            atual = banco.execute("SELECT objetivo_id, valor_inicial, meta, direcao, unidade FROM krs WHERE id=?", (id,)).fetchone()
+            if atual is None:
+                raise ValueError("KR não encontrado.")
+            if atual != (objetivo_id, inicial, meta, direcao, unidade) and banco.execute(
+                "SELECT 1 FROM checkins WHERE kr_id=? LIMIT 1", (id,)
+            ).fetchone():
+                raise ValueError("Não é possível alterar objetivo, linha de base, meta, direção ou unidade de KR com check-ins.")
+            area = banco.execute("SELECT area_id FROM objetivos WHERE id=?", (objetivo_id,)).fetchone()
+            if area is None:
+                raise ValueError("Objetivo não encontrado.")
+            self._validar_responsavel(banco, responsavel_id, area[0])
+            banco.execute("""UPDATE krs SET descricao=?, objetivo_id=?, valor_inicial=?, meta=?, unidade=?,
+                             direcao=?, responsavel_id=? WHERE id=?""",
+                          (descricao, objetivo_id, inicial, meta, unidade, direcao, responsavel_id, id))
+
+    def _atualizar(self, tabela, id, campos):
+        with self.conectar() as banco:
+            cursor = banco.execute(f"UPDATE {tabela} SET " + ", ".join(f"{c}=?" for c in campos) + " WHERE id=?",
+                                   (*campos.values(), id))
+            if not cursor.rowcount:
+                raise ValueError("Registro não encontrado.")
+
+    def excluir(self, tabela, id):
+        if tabela not in {"areas", "colaboradores", "objetivos", "krs"}:
+            raise ValueError("Tabela não permitida para exclusão.")
+        try:
+            with self.conectar() as banco:
+                cursor = banco.execute(f"DELETE FROM {tabela} WHERE id=?", (id,))
+                if not cursor.rowcount:
+                    raise ValueError("Registro não encontrado.")
+        except sqlite3.IntegrityError as erro:
+            raise ValueError("Exclusão bloqueada: existem registros relacionados.") from erro
+
+    def progresso(self, tabela, id):
+        """Média dos KRs com check-in; KRs sem check-in não entram no denominador."""
+        if tabela not in {"krs", "objetivos", "areas", "ciclos"}:
+            raise ValueError("Tipo de consolidação inválido.")
+        with self.conectar() as banco:
+            if banco.execute(f"SELECT 1 FROM {tabela} WHERE id=?", (id,)).fetchone() is None:
+                raise ValueError("Registro não encontrado.")
+            filtro = {"krs": "k.id", "objetivos": "o.id", "areas": "o.area_id", "ciclos": "o.ciclo_id"}[tabela]
+            linhas = banco.execute(f"""SELECT k.valor_inicial, k.meta, c.valor_realizado
+                FROM krs k JOIN objetivos o ON o.id=k.objetivo_id
+                LEFT JOIN checkins c ON c.id=(SELECT id FROM checkins WHERE kr_id=k.id
+                                              ORDER BY ano DESC, mes DESC LIMIT 1)
+                WHERE {filtro}=?""", (id,)).fetchall()
+        valores = [self.calcular_progresso(i, m, v) for i, m, v in linhas if v is not None]
+        with localcontext() as contexto:
+            contexto.prec = 50
+            valor = sum(valores, Decimal(0)) / len(valores) if valores else None
+        status = ("sem check-in" if valor is None else "meta superada" if valor > 100 else
+                  "meta atingida" if valor == 100 else "em andamento")
+        return {"progresso": valor, "status": status, "krs_total": len(linhas),
+                "krs_com_checkin": len(valores), "krs_sem_checkin": len(linhas) - len(valores)}

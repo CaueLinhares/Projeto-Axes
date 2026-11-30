@@ -12,6 +12,36 @@ def inteiro(mensagem):
     return int(input(mensagem).strip())
 
 
+def responsavel():
+    valor = input("ID do responsável (vazio para nenhum): ").strip()
+    return int(valor) if valor else None
+
+
+def editar(sistema):
+    tabela = input("Editar (areas, colaboradores, objetivos, krs): ").strip().lower()
+    if tabela not in {"areas", "colaboradores", "objetivos", "krs"}:
+        raise ValueError("Tipo inválido.")
+    mostrar_registros(sistema, tabela)
+    id = inteiro("ID: ")
+    if tabela == "areas":
+        sistema.editar_area(id, input("Nome: "))
+    elif tabela == "colaboradores":
+        mostrar_registros(sistema, "areas")
+        sistema.editar_colaborador(id, input("Nome: "), inteiro("ID da área: "))
+    elif tabela == "objetivos":
+        for tipo in ("areas", "ciclos", "colaboradores"):
+            mostrar_registros(sistema, tipo)
+        sistema.editar_objetivo(id, input("Título: "), inteiro("ID da área: "),
+                               inteiro("ID do ciclo: "), responsavel())
+    else:
+        for tipo in ("objetivos", "colaboradores"):
+            mostrar_registros(sistema, tipo)
+        sistema.editar_kr(id, input("Descrição: "), inteiro("ID do objetivo: "),
+                         input("Valor inicial: ").replace(",", "."), input("Meta: ").replace(",", "."),
+                         input("Unidade: "), input("Direção: ").strip().lower(), responsavel())
+    print("Registro atualizado.")
+
+
 def mostrar_registros(sistema, tabela):
     registros = sistema.listar(tabela)
     if not registros:
@@ -26,7 +56,9 @@ def executar():
     print("Utilize apenas dados fictícios nesta versão de estudos.")
 
     while True:
-        print("\n1. Área  2. Colaborador  3. Ciclo  4. Objetivo  5. KR  6. Consultar  7. Check-in  8. Histórico  0. Sair")
+        print("\nCadastros: 1. Área  2. Colaborador  3. Ciclo  4. Objetivo  5. KR")
+        print("Consultas: 6. Registros  7. Check-in  8. Histórico  11. Progresso")
+        print("Gestão: 9. Editar  10. Excluir  0. Sair")
         opcao = input("Escolha: ").strip()
         try:
             if opcao == "1":
@@ -41,17 +73,20 @@ def executar():
             elif opcao == "4":
                 mostrar_registros(sistema, "areas")
                 mostrar_registros(sistema, "ciclos")
+                mostrar_registros(sistema, "colaboradores")
                 numero = sistema.cadastrar_objetivo(
-                    input("Objetivo: "), inteiro("ID da área: "), inteiro("ID do ciclo: ")
+                    input("Objetivo: "), inteiro("ID da área: "), inteiro("ID do ciclo: "), responsavel()
                 )
             elif opcao == "5":
                 mostrar_registros(sistema, "objetivos")
+                mostrar_registros(sistema, "colaboradores")
                 numero = sistema.cadastrar_kr(
                     input("Descrição do KR: "), inteiro("ID do objetivo: "),
                     float(input("Valor inicial: ").replace(",", ".")),
                     float(input("Meta: ").replace(",", ".")),
                     input("Unidade (%, dias, R$ etc.): "),
                     input("Direção (aumentar/diminuir): ").strip().lower(),
+                    responsavel(),
                 )
             elif opcao == "6":
                 print("Tabelas: areas, colaboradores, ciclos, objetivos, krs")
@@ -74,6 +109,33 @@ def executar():
                           f"{registro['valor_realizado']} | progresso: {registro['progresso']:.2f}% | "
                           f"observação: {registro['observacao'] or '-'} | "
                           f"registrado em: {registro['data_registro']} (UTC)")
+                continue
+            elif opcao == "9":
+                editar(sistema)
+                continue
+            elif opcao == "10":
+                tabela = input("Excluir (areas, colaboradores, objetivos, krs): ").strip().lower()
+                if tabela not in {"areas", "colaboradores", "objetivos", "krs"}:
+                    raise ValueError("Tipo inválido.")
+                mostrar_registros(sistema, tabela)
+                id = inteiro("ID: ")
+                if input("Confirmar exclusão? (S/N): ").strip().upper() == "S":
+                    sistema.excluir(tabela, id)
+                    print("Registro excluído.")
+                else:
+                    print("Exclusão cancelada.")
+                continue
+            elif opcao == "11":
+                tabela = input("Progresso (krs, objetivos, areas, ciclos): ").strip().lower()
+                if tabela not in {"krs", "objetivos", "areas", "ciclos"}:
+                    raise ValueError("Tipo inválido.")
+                mostrar_registros(sistema, tabela)
+                resultado = sistema.progresso(tabela, inteiro("ID: "))
+                valor = resultado["progresso"]
+                print(f"Progresso: {f'{valor:.2f}%' if valor is not None else '-'} | "
+                      f"{resultado['status']} | KRs com check-in: "
+                      f"{resultado['krs_com_checkin']}/{resultado['krs_total']} | "
+                      f"KRs sem check-in: {resultado['krs_sem_checkin']}")
                 continue
             elif opcao == "0":
                 print("Até a próxima!")

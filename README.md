@@ -8,7 +8,7 @@
 
 **Situação:** a Parte 1 — Axes v0.1 foi validada localmente, com 6 testes automatizados aprovados, e publicada no GitHub.
 
-A Parte 2 — OKR Core inclui cadastros e histórico mensal de check-ins em SQLite. Alertas, dashboards, permissões e agente de IA ficam para próximas versões.
+A Parte 2 — OKR Core inclui cadastros, gestão de responsáveis, edição, exclusão protegida e histórico mensal de check-ins em SQLite. Alertas, dashboards, permissões e agente de IA ficam para próximas versões.
 
 
 ## Requisitos
@@ -77,7 +77,11 @@ No menu, siga **esta ordem**:
 
 Exemplo fictício de KR: *Reduzir o tempo médio de contratação de 45 para 30 dias*. Valores: **45** (início), **30** (meta), **dias** (unidade), **diminuir** (direção).
 
-Esse programa cria automaticamente `dados/axes_okr.db`, que **não será enviado ao Git** porque o `.gitignore` ignora bancos locais. Há validações básicas e relacionamento entre tabelas, mas não há ainda interface web ou gestão completa de OKRs.
+Esse programa cria automaticamente `dados/axes_okr.db`, que **não será enviado ao Git** porque o `.gitignore` ignora bancos locais. Não há interface web.
+
+Na Sprint 02, as opções **9** e **10** editam e excluem áreas, colaboradores, objetivos e KRs. A edição solicita todos os campos; informe um responsável vazio para remover a associação. Objetivos e KRs também aceitam responsáveis no cadastro: o colaborador deve pertencer à área do objetivo. Para mudar a área de um colaborador, primeiro remova suas responsabilidades. Para mudar a área de um objetivo sem histórico, os responsáveis de seus KRs devem pertencer à nova área. A exclusão exige confirmação e é bloqueada quando há registros relacionados, inclusive check-ins; não há exclusão em cascata. KRs com check-ins não podem mudar linha de base, meta, direção, unidade ou objetivo, e objetivos com check-ins não podem mudar de área ou ciclo. Essas restrições preservam o significado e a atribuição do histórico. Bancos anteriores são abertos sem migração ou exclusão de dados; associações antigas entre áreas diferentes permanecem intactas, mas devem ser corrigidas ao editar o respectivo objetivo ou KR.
+
+A opção **11** consulta progresso de KR, objetivo, área ou ciclo. Para cada KR usa-se o check-in mais recente por ano e mês. Objetivos, áreas e ciclos calculam a média simples dos progressos dos KRs que possuem check-in, sem limitar regressões ou superações; áreas abrangem todos os seus ciclos, e ciclos todas as áreas. KRs sem check-in ficam fora da média; as quantidades com e sem check-in são exibidas. Se nenhum KR tiver check-in, o progresso é ausente e o status é **sem check-in**; um check-in na linha de base é **0%** e **em andamento**. Os demais status são **em andamento** abaixo de 100%, **meta atingida** em 100% e **meta superada** acima de 100%.
 
 O check-in deve pertencer ao trimestre e ano do ciclo do KR e conter valor numérico finito. Cada KR aceita somente um registro por mês; duplicatas são rejeitadas. A tabela é criada ao abrir o banco existente, sem substituir os cadastros. A data de registro é gravada em UTC. O progresso de cada valor é `(realizado - inicial) / (meta - inicial) × 100`, tanto para aumento quanto redução: 0% representa a linha de base, 100% a meta, valores negativos indicam regressão e valores acima de 100% indicam superação.
 

@@ -71,13 +71,12 @@
 - [ ] Consultar os registros (opção `6`).
 - [ ] Sair e reabrir; conferir que as informações ficaram no banco SQLite local.
 
-**A Parte 2 desta entrega é um ponto de partida funcional, não uma plataforma empresarial pronta.** Ainda não temos edição e remoção de todas as entidades, histórico de check-ins, alertas, autenticação ou dashboards. Iremos desenvolver isso incrementalmente.
+**Sprint 02:** o menu permite editar e excluir áreas, colaboradores, objetivos e KRs, associar responsáveis e consultar progresso. Exclusões de registros relacionados são bloqueadas; o histórico de check-ins permanece preservado. Consulte o README para as regras da média, dos status e das alterações bloqueadas. Alertas, autenticação e dashboards continuam fora do escopo.
 
 ## Próximos passos depois da Parte 2
 
-1. Histórico de check-ins por mês (sem sobrescrever resultados antigos).
-2. Regras para KRs de aumento e redução; comparação entre ciclos.
-3. Alertas simples de atraso, estagnação e check-in não realizado.
-4. Dashboards com Streamlit/Plotly.
-5. Agente de IA com consultas controladas sobre os resultados do motor.
-6. Segurança para ambientes empresariais apenas após desenho de autenticação, papéis/permissões, auditoria, backups, isolamento por empresa e requisitos legais.
+1. Comparação entre ciclos.
+2. Alertas simples de atraso, estagnação e check-in não realizado.
+3. Dashboards em uma versão futura.
+4. Agente de IA com consultas controladas sobre os resultados do motor em uma versão futura.
+5. Segurança para ambientes empresariais apenas após desenho de autenticação, papéis/permissões, auditoria, backups, isolamento por empresa e requisitos legais.
