@@ -169,3 +169,39 @@ IDs devem ser inteiros positivos. Registros inexistentes retornam 404; parâmetr
 Resultados calculados `Decimal`, incluindo percentuais e variações, são **strings JSON** sem arredondamento adicional (por exemplo, `"33.333333333333333333333333333333333333333333333333"`); valores ausentes são `null`. A precisão corresponde aos cálculos do núcleo, não converta essas strings para ponto flutuante quando precisar preservá-la. Valores originais armazenados em colunas SQLite `REAL` são números JSON e mantêm a precisão de ponto flutuante já existente no banco; IDs e contagens são inteiros. Datas são strings ISO `AAAA-MM-DD`.
 
 Arquivos desta entrega: `api/__init__.py`, `api/main.py`, `requirements.txt` e `tests/test_api.py`.
+
+## Sprint 04.2 — Interface web
+
+O frontend em `frontend/` usa React, TypeScript, Vite, React Router e Recharts. É somente leitura: o cliente HTTP centralizado acessa a API pelo proxy local do Vite. Os cálculos, tendências e alertas vêm do backend; o histórico exibido exclui a competência do mês de referência. Os cadastros são atuais, inclusive ao consultar datas passadas. A marca textual é temporária, pois a logo oficial não estava disponível no repositório.
+
+Em dois terminais PowerShell, na raiz do projeto (Python 3.11+ e Node.js LTS necessários):
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Abra o endereço local informado pelo Vite. A API cria o banco local caso ainda não exista; mantenha o serviço restrito ao computador. Para verificar:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+cd frontend
+npm.cmd test
+npm.cmd run lint
+npm.cmd run build
+```
+
+### Revisão técnica e homologação
+
+A evolução na Visão geral mostra check-ins reais de um resultado selecionado, anteriores ao mês da referência. Na Intelligence, a diferença em pontos percentuais é uma subtração exata das strings decimais retornadas; tendências e alertas são fornecidos pelo motor. A data histórica não reconstrói cadastros passados. Para incluir a logo oficial, siga `frontend/public/brand/README.md`.
+
+A auditoria inicial apontou React Router (produção: redirecionamento, hidratação SSR e negação de serviço), Vitest e suas dependências `@vitest/mocker` e `tinypool` (desenvolvimento: leitura de arquivos, injeção e execução de código em cenários vulneráveis). Foram atualizados React Router para 7.18.7 e Vitest para 4.1.12; a auditoria posterior não apontou vulnerabilidades. Reexecute `npm.cmd audit` periodicamente, pois os avisos mudam. Os gráficos são carregados sob demanda para reduzir o carregamento inicial.
+
+Para homologar, inicie os dois servidores conforme acima; confira as quatro páginas em telas desktop e móvel, ambos os temas e a navegação por teclado. Alterne a data de referência e compare os números com `/analytics?referencia=AAAA-MM-DD` e o histórico de check-ins, inclusive resultados sem dados e com zero. A API e o frontend devem permanecer locais.
