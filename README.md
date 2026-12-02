@@ -172,7 +172,7 @@ Arquivos desta entrega: `api/__init__.py`, `api/main.py`, `requirements.txt` e `
 
 ## Sprint 04.2 — Interface web
 
-O frontend em `frontend/` usa React, TypeScript, Vite, React Router e Recharts. É somente leitura: o cliente HTTP centralizado acessa a API pelo proxy local do Vite. Os cálculos, tendências e alertas vêm do backend; o histórico exibido exclui a competência do mês de referência. Os cadastros são atuais, inclusive ao consultar datas passadas. A marca textual é temporária, pois a logo oficial não estava disponível no repositório.
+O frontend em `frontend/` usa React, TypeScript, Vite, React Router e Recharts. É somente leitura: o cliente HTTP centralizado acessa a API pelo proxy local do Vite. Os cálculos, tendências e alertas vêm do backend; o histórico exibido exclui a competência do mês de referência. Os cadastros são atuais, inclusive ao consultar datas passadas. A logo oficial é carregada automaticamente; a marca textual é usada como alternativa se a imagem não estiver disponível.
 
 Em dois terminais PowerShell, na raiz do projeto (Python 3.11+ e Node.js LTS necessários):
 
@@ -200,8 +200,12 @@ npm.cmd run build
 
 ### Revisão técnica e homologação
 
-A evolução na Visão geral mostra check-ins reais de um resultado selecionado, anteriores ao mês da referência. Na Intelligence, a diferença em pontos percentuais é uma subtração exata das strings decimais retornadas; tendências e alertas são fornecidos pelo motor. A data histórica não reconstrói cadastros passados. Para incluir a logo oficial, siga `frontend/public/brand/README.md`.
+A evolução na Visão geral mostra check-ins reais de um resultado selecionado, anteriores ao mês da referência. Na Intelligence, a diferença em pontos percentuais é uma subtração exata das strings decimais retornadas; tendências e alertas são fornecidos pelo motor. A data histórica não reconstrói cadastros passados. Para personalizar a logo, siga `frontend/public/brand/README.md`.
 
 A auditoria inicial apontou React Router (produção: redirecionamento, hidratação SSR e negação de serviço), Vitest e suas dependências `@vitest/mocker` e `tinypool` (desenvolvimento: leitura de arquivos, injeção e execução de código em cenários vulneráveis). Foram atualizados React Router para 7.18.7 e Vitest para 4.1.12; a auditoria posterior não apontou vulnerabilidades. Reexecute `npm.cmd audit` periodicamente, pois os avisos mudam. Os gráficos são carregados sob demanda para reduzir o carregamento inicial.
 
 Para homologar, inicie os dois servidores conforme acima; confira as quatro páginas em telas desktop e móvel, ambos os temas e a navegação por teclado. Alterne a data de referência e compare os números com `/analytics?referencia=AAAA-MM-DD` e o histórico de check-ins, inclusive resultados sem dados e com zero. A API e o frontend devem permanecer locais.
+
+### Marca e execução local
+
+A logo oficial é carregada automaticamente a partir de `frontend/public/brand/axes-logo.png`; não é necessário configurar variáveis para executar a interface. Para personalização opcional, consulte `frontend/public/brand/README.md`. Execute a API e o Vite nos dois terminais PowerShell descritos acima e mantenha ambos em localhost.
